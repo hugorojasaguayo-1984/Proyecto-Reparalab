@@ -26,8 +26,8 @@ DEFECTOS: list[tuple[str, str, str, str, str]] = [
     (
         "recuperar",
         "servicio/cadena.py",
-        'coincidencias.append({"fuente": frag["fuente"], "texto": frag["texto"]})',
-        'coincidencias.append({"fuente": frag["fuente"]})',
+        'puntuados.append((puntaje, idx, {"fuente": frag["fuente"], "texto": frag["texto"]}))',
+        'puntuados.append((puntaje, idx, {"fuente": frag["fuente"]}))',
         "tests/parciales/test_recuperar.py",
     ),
     (
