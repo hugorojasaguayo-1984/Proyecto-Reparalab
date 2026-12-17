@@ -58,3 +58,9 @@ def test_huella_es_determinista_y_cambia_con_la_matriz():
     assert huella(base) == huella(list(base))
     assert len(huella(base)) == 12
     assert huella(base) != huella(modificada)
+
+
+def test_contrato_tipos_de_retorno():
+    resp = _resp(200, {"respuesta": "ok", "fuentes": []})
+    assert isinstance(motivos_de_falla({"estado": 200}, resp), list)
+    assert isinstance(huella([]), str)
