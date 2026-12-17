@@ -7,6 +7,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from servicio import config
+
 RESPUESTA_SIN_CONTEXTO = (
     "No encuentro información suficiente en los protocolos simulados para responder."
 )
@@ -53,8 +55,7 @@ def _obtener_cadena():
         return _cadena
 
     load_dotenv()
-    if not os.getenv("GEMINI_API_KEY"):
-        raise RuntimeError("Falta GEMINI_API_KEY en el entorno.")
+    config.clave_modelo()
 
     from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 

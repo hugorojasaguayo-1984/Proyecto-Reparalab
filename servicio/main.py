@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
+from servicio import config
 from servicio.errores import ERRORES, registrar
 from servicio.esquemas import Consulta, EstadoProtocolo, Respuesta
 from servicio.logica import obtener_protocolo, procesar_consulta
@@ -24,7 +25,11 @@ registrar(app)
     responses=ERRORES,
 )
 def salud() -> dict[str, str]:
-    return {"estado": "activo"}
+    return {
+        "estado": "activo",
+        "entorno": config.entorno(),
+        "modelo": "configurado" if config.modelo_configurado() else "sin clave",
+    }
 
 
 @app.post(
