@@ -1,25 +1,40 @@
+"""Lectura y validación de configuración por variables de entorno (ReparaLab)."""
+
 from __future__ import annotations
 
 import os
 
 
-class ConfiguracionIncompleta(RuntimeError):
-    """Se lanza cuando falta una variable obligatoria para operar el modelo."""
+class ConfiguracionIncompleta(Exception):
+    """Se lanza cuando falta una variable de entorno obligatoria."""
 
 
 def entorno() -> str:
-    valor = os.environ.get("ENTORNO", "desarrollo").strip()
-    return valor or "desarrollo"
+    """Devuelve el nombre del entorno actual (por defecto: 'desarrollo')."""
+    return os.getenv("ENTORNO", "desarrollo").strip() or "desarrollo"
 
 
 def modelo_configurado() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    """Indica si hay una clave de modelo real configurada en el entorno."""
+    return bool(os.getenv("GEMINI_API_KEY", "").strip())
 
 
 def clave_modelo() -> str:
-    clave = os.environ.get("GEMINI_API_KEY", "").strip()
+    """Devuelve la clave del modelo real o lanza ConfiguracionIncompleta si falta."""
+    clave = os.getenv("GEMINI_API_KEY", "").strip()
     if not clave:
         raise ConfiguracionIncompleta(
-            "Falta GEMINI_API_KEY en las variables de entorno."
+            "Falta la variable GEMINI_API_KEY. Configúrala en el entorno o en tu archivo .env local."
         )
     return clave
+
+
+def modelo_pedido() -> str:
+    """Devuelve el modo de modelo solicitado ('simulado' o 'real')."""
+    valor = os.getenv("MODELO", "simulado").strip().lower()
+    return valor or "simulado"
+
+
+def respaldo_permitido() -> bool:
+    """Indica si se autorizó usar el modelo de respaldo cuando el real no está disponible."""
+    return os.getenv("PERMITIR_RESPALDO", "0").strip() == "1"

@@ -1,0 +1,5 @@
+# Respaldos ante piezas incompletas — ReparaLab (U3.4 Bloque 41)
+
+| Pieza incompleta | Respaldo | Mismo contrato | Cómo se activa | Cómo se ve | Condición de retiro |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `ModeloReal` (`CLIENTE_INTEGRADO = False` en `servicio/respaldo.py`) | `ModeloRespaldo` (hereda de `ModeloSimulado`) | Sí: ambos implementan `nombre: str` y `generar(prompt: str) -> str`, validado por `tests/parciales/test_respaldo.py` | Con `MODELO=real` y `PERMITIR_RESPALDO=1`; por defecto (`PERMITIR_RESPALDO=0`) lanza `ModeloNoDisponible` | `elegir_modelo().nombre` devuelve `"respaldo"` en vez de `"real"` (o `"simulado"` si `MODELO=simulado`) | Cuando el cliente generativo real quede integrado en `servicio/cadena.py`, `CLIENTE_INTEGRADO = True` y la prueba parametrizada de `ModeloReal` deje de omitirse (`skipped`) |
