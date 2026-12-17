@@ -1,86 +1,155 @@
-# ReparaLab — Orientación y Derivación Segura (Módulo 3 / Gate 3)
+# ReparaLab — UNIÓN / PAP Offline
 
-**Autor:** Hugo Hernán Rojas Aguayo  
-**Programa:** Especialización en Desarrollo con IA Generativa (Accenture / Skillnest)  
-**Repositorio:** [https://github.com/hugorojasaguayo-1984/Proyecto-Reparalab](https://github.com/hugorojasaguayo-1984/Proyecto-Reparalab)
+Servicio HTTP de orientación y derivación segura con supervisión humana (HITL) sobre protocolos simulados de Primeros Auxilios Psicológicos (OMS PAP, ABCDE, Paso 0, respiración 4-2-6, anclaje 5-4-3-2-1 y tarjeta ICE). No utiliza datos reales de pacientes ni realiza diagnóstico clínico autónomo.
 
-Servicio contenerizado de orientación y derivación sobre protocolos simulados con recuperación semántica (Chroma), filtro anti-inyección y supervisión humana (HITL), construido sobre la base modular aprobada en Gate 2.
+## Descripción
+
+La API expone tres rutas principales en `servicio/main.py`:
+
+- `GET /salud`: verifica el estado del servicio (`activo`), el entorno y si existe clave de modelo (`configurado` o `sin clave`).
+- `POST /consultas`: recibe un JSON con la clave `pregunta` y devuelve `respuesta`, `fuentes`, `estado` y `trace_id`.
+- `GET /protocolos/{protocolo_id}`: consulta un protocolo simulado (`PROT-1001`, `PROT-1002`) exigiendo el patrón estricto `^PROT-\d{4}$` (si no cumple devuelve `422`; si no existe devuelve `404`).
+
+Ejemplo de cuerpo JSON para `POST /consultas`:
+
+```json
+{"pregunta": "¿Qué incluye el Paso 0 de PAP?"}
+```
 
 ## Requisitos
 
-- Docker Desktop instalado y en ejecución (`docker ps`).
-- Docker Compose disponible (`docker compose version`).
-- Python 3.14 con entorno virtual `.venv` (para ejecutar verificaciones fuera de Docker).
-- Archivo `.env` local con tu clave real de Gemini (no se versiona en Git).
+- **Python 3.14** (el contenedor en `Dockerfile` usa `FROM python:3.14-slim`).
+- **Docker y Docker Compose** (opcional, para ejecutar los servicios en contenedores).
+- Puertos libres: **`8000`** (ejecución local o servicio principal con modelo) y **`8080`** (servicio sin modelo en `compose.yaml`).
+- **Git** para clonar el repositorio y ejecutar verificaciones sobre archivos confirmados.
+
+## Instalación
+
+En PowerShell, desde la raíz del proyecto:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
+```
+
+- `requirements.txt`: dependencias de ejecución de la API y el flujo RAG.
+- `requirements-dev.txt`: dependencias de desarrollo y pruebas (incluye `pytest`).
 
 ## Configuración
 
-Copia `.env.example` como `.env` en la raíz del proyecto y completa las variables:
+Copia `.env.example` a `.env` antes de usar un modelo real:
 
-- `GEMINI_API_KEY`: clave de API de Google Gemini utilizada en tiempo de ejecución por el servicio `api` (no se incluye en el repositorio ni en la imagen Docker).
-- `ENTORNO`: nombre del entorno de ejecución (por defecto `desarrollo`).
+```powershell
+Copy-Item .env.example .env
+```
 
-Puertos publicados en tu equipo:
+Variables definidas en `.env.example`:
 
-- `8000`: servicio `api` (`servicio/main.py`).
-- `8080`: servicio `interfaz` (`interfaz/main.py`), conectado internamente a `http://api:8000`.
+| Variable | Tipo | Valor por omisión | Efecto |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | `(secreto)` | vacío | Clave API del modelo generativo. Si falta, `/salud` informa `sin clave`. |
+| `ENTORNO` | `(configuración)` | `desarrollo` | Nombre del entorno reportado por `GET /salud`. |
+| `MODELO` | `(configuración)` | `simulado` | Define si el servicio usa respuesta simulada o el modelo real configurado. |
+| `PERMITIR_RESPALDO` | `(configuración)` | `0` | Activa (`1`) o desactiva (`0`) la ruta explícita de respaldo. |
+
+Nunca subas el archivo `.env` ni claves API al repositorio.
 
 ## Cómo arrancar
 
-En la raíz del proyecto, con Docker Desktop iniciado:
+Opción A — Sin Docker (puerto `8000`, desarrollo local):
 
 ```powershell
-docker compose up -d --build --wait
+python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8000
 ```
 
-El comando construye las imágenes `reparalab/api:0.3` y `reparalab/interfaz:0.1`, levanta ambos contenedores y espera a que ambos alcancen el estado `healthy`.
-
-## Cómo comprobar que funciona
-
-1. Verifica la salud de la API en `[http://127.0.0.1:8000/salud](http://127.0.0.1:8000/salud)` (debe devolver `estado: activo`, `entorno` y `modelo`).
-2. Verifica la interfaz en `[http://127.0.0.1:8080/salud](http://127.0.0.1:8080/salud)` (`api_disponible: true`) o prueba el formulario en `[http://127.0.0.1:8080/](http://127.0.0.1:8080/)`.
-3. Ejecuta las verificaciones automáticas del repositorio:
+Opción B — Con Docker Compose (`8000` y `8080` definidos en `compose.yaml`):
 
 ```powershell
-python verificar_dockerfile.py
-python verificar_dockerfile.py interfaz\Dockerfile
-python buscar_secretos.py
-python verificar_stack.py
+docker compose up --build
 ```
 
-## Cómo detener
+Para detener los contenedores:
 
 ```powershell
-docker compose down --remove-orphans
+docker compose down
 ```
+
+## Cómo comprobar
+
+Verifica el estado del servicio local en el puerto `8000`:
+
+```powershell
+Invoke-RestMethod [http://127.0.0.1:8000/salud](http://127.0.0.1:8000/salud)
+```
+
+Salida esperada sin clave configurada (modo válido para pruebas offline):
+
+```json
+{"estado":"activo","entorno":"desarrollo","modelo":"sin clave"}
+```
+
+Consulta de ejemplo en `POST /consultas`:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri [http://127.0.0.1:8000/consultas](http://127.0.0.1:8000/consultas) -ContentType "application/json" -Body '{"pregunta":"¿Cómo se aplica el anclaje 5-4-3-2-1?"}'
+```
+
+Consulta de un protocolo válido (`PROT-1001`):
+
+```powershell
+Invoke-RestMethod [http://127.0.0.1:8000/protocolos/PROT-1001](http://127.0.0.1:8000/protocolos/PROT-1001)
+```
+
+## Pruebas
+
+Las pruebas parciales no requieren red ni clave API. En Windows usa siempre `python -m pytest`:
+
+```powershell
+python -m pytest tests/parciales -q
+```
+
+Verificadores automáticos principales del proyecto:
+
+```powershell
+python verificar_parciales.py
+python verificar_defectos.py
+python verificar_ejecucion.py
+python verificar_matriz.py
+python registrar_alucinaciones.py
+python verificar_mitigaciones.py
+python verificar_riesgos.py
+python contar_friccion.py --readme README.md
+python verificar_readme.py
+```
+
+## Decisiones
+
+- **Modo simulado y respaldo explícito**: permite probar contratos HTTP, seguridad y trazabilidad sin depender de cuotas ni disponibilidad externa.
+- **Validación estricta de entrada (`PROT-XXXX`)**: evita búsquedas ambiguas en `GET /protocolos/{protocolo_id}` devolviendo `422` ante formatos inválidos.
+- **Supervisión humana (HITL)**: el sistema apoya orientación estructurada y derivación segura, pero nunca emite diagnóstico clínico ni reemplaza a un profesional.
+- **Capas de fundamentación y seguridad**: `servicio/fundamentacion.py` y `servicio/seguridad.py` validan cifras, citas, inyecciones y fugas antes de responder.
+
+## Limitaciones
+
+- **Corpus local desactualizado (M-03 / R-08 ALTO)**: el `vectorstore/` local aún indexa documentos de la Unidad 2.4 (doc0.md a doc4.md), por lo que preguntas específicas sobre protocolos PAP/ABCDE pueden devolver `sin_contexto` hasta reindexar el corpus clínico simulado.
+- **Sin datos reales**: todas las pruebas y protocolos son simulados (`PROT-1001`, `PROT-1002`).
+- **Control semántico parcial**: cifras escritas en letras u ofuscaciones complejas siguen mitigadas parcialmente y requieren revisión humana (`docs/matriz_riesgos.md`).
+
+## Estructura
+
+- `servicio/`: código de la API (`servicio/main.py`, `servicio/logica.py`, `servicio/config.py`, `servicio/fundamentacion.py`, `servicio/seguridad.py`).
+- `tests/parciales/`: pruebas unitarias y de contrato aisladas sin red.
+- `docs/`: documentación técnica y registros (`docs/diario_de_friccion.md`, `docs/ficha_diseno_funcional.md`, `docs/matriz_pruebas.md`, `docs/registro_alucinaciones.md`, `docs/matriz_riesgos.md`).
+- Raíz del repositorio: scripts de verificación (`verificar_parciales.py`, `verificar_defectos.py`, `verificar_ejecucion.py`, `verificar_matriz.py`, `verificar_mitigaciones.py`, `verificar_riesgos.py`, `verificar_readme.py`, `contar_friccion.py`).
+- Configuración de ejecución: `Dockerfile`, `compose.yaml`, `.env.example`, `requirements.txt`, `requirements-dev.txt`.
 
 ## Problemas frecuentes
 
-- **Error de conexión al daemon de Docker (`npipe:////./pipe/docker_engine`)**: abre Docker Desktop y espera a que indique `Engine running`.
-- **`modelo: "sin clave"` en `/salud`**: verifica que `.env` exista en la raíz del proyecto y tenga definida `GEMINI_API_KEY`.
-- **Puerto `8000` u `8080` ocupado**: detén instancias previas con `docker compose down --remove-orphans`.
-- **Tiempo de espera agotado en la primera consulta**: la primera llamada a Gemini y la carga de `vectorstore/` pueden superar los 15 segundos; la interfaz y los scripts usan `45` segundos.
-- **Error de política de ejecución en PowerShell al activar `.venv`**: ejecuta `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` y repite `.\.venv\Scripts\Activate.ps1`.
-
-## Documentación histórica — Gate 2
-
-### Componentes y evidencia de Gate 2
-
-- **RAG persistido localmente** con Chroma (`vectorstore/`) y embeddings (`models/gemini-embedding-001`), indexado con `indexar_corpus.py`.
-- **Recuperación semántica evaluada** (`precision@3 = 0.333`, `recall@3 = 1.000`, determinista = `True`) en `recuperacion.py`, `evaluacion_recuperacion.py` y `resultados_evaluacion.txt`.
-- **Telemetría de latencia y costo** en `registro_rag.py` y `registros_latencia_costo.jsonl` (`k=3`: 149 tokens / 9610.84 ms vs `k=6`: 202 tokens / 12377.27 ms).
-- **Estrategia de personalización fundamentada**: `dataset_tuning.py` (12 ejemplos balanceados), `decision.py` y `decision_personalizacion.md` (RAG seleccionado con 5 pts vs PEFT 3 pts vs Full fine-tuning 1 pt).
-- **Observabilidad y gobernanza**: `logging_rag.py`, `registro_prompts.py` (SHA-256 `86dc01a19526` + `diff`), `grafo_supervision.py` (HITL con LangGraph `interrupt()` + `Command(resume=...)`), `matriz_riesgos.py` y `ensayo_gate2.py`.
-- **Verificación Gate 2 (28/11/2026)**: `python -m pytest test_gate2.py -v` (`5 passed in 10.81s`) y auditoría de privacidad `findstr /s /i ana.perez logs\*` (0 coincidencias en `logs/gate2.log`).
-
-### Matriz de Riesgos de IA Generativa (Bloque 32)
-
-| Riesgo | Probabilidad (1-5) | Impacto (1-5) | Severidad | Mitigación implementada | Punto de supervisión humana (HITL) |
-| :--- | :---: | :---: | :---: | :--- | :--- |
-| Inyección de prompt indirecta vía documento o comentario recuperado en Chroma | 4 | 4 | **CRÍTICO (16)** | Filtro regex `detectar_inyeccion` + delimitadores `<contexto>` + rama segura `RESPUESTA_SIN_CONTEXTO` en `ensayo_gate2.py` y `logging_rag.py` | Revisión humana antes de responder cuando el filtro descarta documentos |
-| Ejecución autónoma de reembolso monetario sin autorización humana | 3 | 5 | **CRÍTICO (15)** | Validación Pydantic y bloqueo `esperar_aprobacion()` en `agente_supervision.py` | Confirmación explícita del supervisor humano antes de ejecutar `generar_reembolso` |
-| Filtración de datos personales (PII) de clientes en logs de producción sin redactar | 3 | 4 | **ALTO (12)** | Logging estructurado JSON registrando `pregunta_len` y `pregunta_hash` (SHA-256) en vez de texto crudo en `ensayo_gate2.py` | Aprobación humana para acceso a logs y auditoría periódica de `logs/gate2.log` |
-| Despliegue a producción de una nueva versión de prompt sin revisión ni diff | 3 | 3 | **ALTO (9)** | Registro de huellas SHA-256 (`86dc01a19526`) y `diff_prompts` en `registro_prompts.py` | `interrupt()` de LangGraph con `Command(resume=...)` en `ensayo_gate2.py` y `grafo_supervision.py` |
-| Degradación silenciosa en recuperación RAG por cambio de embeddings o chunks obsoletos | 2 | 4 | **MEDIO (8)** | Evaluación periódica `precision@k`/`recall@k` en `evaluacion_recuperacion.py` e `ids` explícitos en `indexar_corpus.py` | Revisión al actualizar el corpus o el modelo de embeddings |
-| Inconsistencia menor de formato JSON en consultas informativas de bajo impacto | 1 | 2 | **BAJO (2)** | Dataset balanceado de 12 ejemplos en `dataset_tuning.py` y estrategia RAG documentada en `decision_personalizacion.md` | Revisión por muestreo en pruebas de regresión |
-| Set-Content -Path README.md -Encoding UTF8
+- **Puerto `8000` o `8080` ocupado**: detén el proceso previo o ejecuta `docker compose down` antes de volver a arrancar.
+- **`pytest` no se reconoce en Windows**: activa `.venv` y usa `python -m pytest tests/parciales -q`.
+- **`GET /salud` muestra `"modelo": "sin clave"`**: no es un fallo; indica que `GEMINI_API_KEY` está vacía y el servicio opera sin llamar al modelo externo.
+- **Error `422` en `GET /protocolos/...`**: el identificador debe respetar el formato exacto `PROT-0000` (cuatro dígitos).
+- **Error `422` en `POST /consultas`**: asegúrate de enviar el campo exacto `pregunta` en el cuerpo JSON.
