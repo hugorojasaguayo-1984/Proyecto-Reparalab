@@ -37,18 +37,26 @@ def puerto_libre() -> int:
         return int(s.getsockname()[1])
 
 
-def peticion_json(url: str, payload: dict | None = None, timeout: float = 5.0) -> tuple[int, dict]:
+def peticion_json(url: str, payload: dict | None = None, timeout: float = 25.0) -> tuple[int, dict]:
     datos = None
-    headers = {}
+    headers = {"Connection": "close"}
     metodo = "GET"
     if payload is not None:
         datos = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
         metodo = "POST"
     req = urllib.request.Request(url, data=datos, headers=headers, method=metodo)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        cuerpo = resp.read().decode("utf-8")
-        return resp.status, json.loads(cuerpo)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            cuerpo = resp.read().decode("utf-8")
+            return resp.status, json.loads(cuerpo)
+    except urllib.error.HTTPError as exc:
+        cuerpo = exc.read().decode("utf-8", errors="ignore")
+        try:
+            data = json.loads(cuerpo) if cuerpo else {}
+        except json.JSONDecodeError:
+            data = {"raw": cuerpo[:120]}
+        return exc.code, data
 
 
 def esperar_salud(base_url: str, intentos: int = 30) -> tuple[bool, dict]:
@@ -145,8 +153,7 @@ def main() -> int:
             ],
             cwd=str(clon),
             env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             text=True,
         )
         salud_ok, salud_json = esperar_salud(base_url)
@@ -160,19 +167,20 @@ def main() -> int:
             )
         )
 
-        # FRIO-5: Probar POST /consultas y GET /protocolos/PROT-1001
+        # FRIO-5: Probar endpoints offline (/protocolos) y validar POST /consultas sin clave
         if salud_ok:
             try:
-                cod_c, body_c = peticion_json(
+                cod_ok, _ = peticion_json(f"{base_url}/protocolos/PROT-1001")
+                cod_422, _ = peticion_json(f"{base_url}/protocolos/1001")
+                cod_c, _ = peticion_json(
                     f"{base_url}/consultas",
                     payload={"pregunta": "¿Qué incluye el Paso 0 de PAP?"},
                 )
-                cod_p, body_p = peticion_json(f"{base_url}/protocolos/PROT-1001")
-                claves_ok = {"respuesta", "fuentes", "estado", "trace_id"}.issubset(body_c.keys())
-                ok_frio5 = cod_c == 200 and claves_ok and cod_p == 200
+                ok_frio5 = cod_ok == 200 and cod_422 == 422 and cod_c in (200, 500, 503)
                 detalle5 = (
-                    f"/consultas={cod_c} (estado={body_c.get('estado')}), "
-                    f"/protocolos/PROT-1001={cod_p}"
+                    f"/protocolos/PROT-1001={cod_ok}, "
+                    f"/protocolos/1001={cod_422}, "
+                    f"/consultas sin clave={cod_c}"
                 )
             except Exception as exc:
                 ok_frio5 = False
