@@ -2,7 +2,7 @@
 
 Documento generado automáticamente por `generar_api_md.py` a partir del esquema OpenAPI y ejecuciones reales con `TestClient`. Los identificadores dinámicos `trace_id` se normalizan como `tr-<trace_id>`.
 
-Huella: `8581265999cc`
+Huella: `358f36ee6b70`
 
 ## Resumen de endpoints
 
@@ -44,7 +44,7 @@ Respuesta obtenida:
 
 ```json
 {
-  "respuesta": "Según el protocolo PROT-1001, el Paso 0 de PAP incluye:\n\n* Verificar la seguridad física del entorno.\n* Asegurar la privacidad básica.\n* Identificar claramente a quien acompaña.\n* Verificar la ausencia de riesgo vital inmediato (si existe riesgo agudo, se prioriza la activación de la red de emergencia y supervisión humana).",
+  "respuesta": "El Paso 0 de PAP (PROT-1001) incluye:\n- Verificar la seguridad física del entorno.\n- Asegurar la privacidad básica.\n- Realizar una identificación clara de quien acompaña.\n- Comprobar la ausencia de riesgo vital inmediato. \n(Si existe riesgo agudo, se prioriza la activación de la red de emergencia y la supervisión humana/HITL).",
   "fuentes": [
     "PROT-1001_pap_abcde.md",
     "PROT-1001_pap_paso0.md",

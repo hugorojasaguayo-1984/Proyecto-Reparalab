@@ -1,11 +1,15 @@
+from pathlib import Path as FilePath
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
+from fastapi.responses import FileResponse
 
 from servicio import config
 from servicio.errores import ERRORES, registrar
 from servicio.esquemas import Consulta, EstadoProtocolo, Respuesta
 from servicio.logica import obtener_protocolo, procesar_consulta
+
+INDEX_HTML = FilePath(__file__).resolve().parent / "static" / "index.html"
 
 app = FastAPI(
     title="Servicio ReparaLab — Orientación y Derivación Simulada",
@@ -17,6 +21,11 @@ app = FastAPI(
 )
 
 registrar(app)
+
+
+@app.get("/", include_in_schema=False)
+def inicio() -> FileResponse:
+    return FileResponse(INDEX_HTML)
 
 
 @app.get(
