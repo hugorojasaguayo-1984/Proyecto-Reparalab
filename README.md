@@ -57,6 +57,14 @@ Variables definidas en `.env.example`:
 
 Nunca subas el archivo `.env` ni claves API al repositorio.
 
+## Indexar protocolos simulados
+
+Con tu `GEMINI_API_KEY` configurada en `.env`, agrega los 6 protocolos simulados de PAP/ABCDE al índice local (`vectorstore/` está ignorado en Git):
+
+```powershell
+python indexar_protocolos.py
+```
+
 ## Cómo arrancar
 
 Opción A — Sin Docker (puerto `8000`, desarrollo local):
