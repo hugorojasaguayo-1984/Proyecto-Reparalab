@@ -2,7 +2,7 @@
 
 Documento generado automáticamente por `generar_api_md.py` a partir del esquema OpenAPI y ejecuciones reales con `TestClient`. Los identificadores dinámicos `trace_id` se normalizan como `tr-<trace_id>`.
 
-Huella: `7b7a1cf53af2`
+Huella: `8581265999cc`
 
 ## Resumen de endpoints
 
@@ -44,9 +44,13 @@ Respuesta obtenida:
 
 ```json
 {
-  "respuesta": "No encuentro información suficiente en los protocolos simulados para responder.",
-  "fuentes": [],
-  "estado": "sin_contexto",
+  "respuesta": "Según el protocolo PROT-1001, el Paso 0 de PAP incluye:\n\n* Verificar la seguridad física del entorno.\n* Asegurar la privacidad básica.\n* Identificar claramente a quien acompaña.\n* Verificar la ausencia de riesgo vital inmediato (si existe riesgo agudo, se prioriza la activación de la red de emergencia y supervisión humana).",
+  "fuentes": [
+    "PROT-1001_pap_abcde.md",
+    "PROT-1001_pap_paso0.md",
+    "PROT-1002_tarjeta_ice.md"
+  ],
+  "estado": "respondida",
   "trace_id": "tr-<trace_id>"
 }
 ```
