@@ -16,7 +16,7 @@ El flujo separa claramente las responsabilidades en `servicio/main.py`, `servici
 
 Antes de responder, el servicio aplica dos capas deterministas. Primero, `servicio/seguridad.py` normaliza con NFKD, detecta intentos de inyección directa o indirecta, filtra fragmentos sospechosos y limpia posibles fugas de claves API en la salida. Segundo, `servicio/fundamentacion.py` verifica cifras y fuentes contra el contexto recuperado.
 
-Para probar sin depender de red ni cuotas, el diseño incluye dobles en `dobles.py`, configuración explícita de `MODELO` y `PERMITIR_RESPALDO`, y 75 pruebas parciales aisladas en `tests/parciales/`. Todas las matrices y registros —`docs/matriz_pruebas.md`, `docs/matriz_riesgos.md`, `docs/prueba_transferencia.md` y `docs/api.md`— incorporan huella SHA-256 para asegurar que la evidencia siga vigente.
+Para probar sin depender de red ni cuotas, el diseño incluye dobles en `dobles.py`, configuración explícita de `MODELO` y `PERMITIR_RESPALDO`, y 80 pruebas parciales aisladas en `tests/parciales/`. Todas las matrices y registros —`docs/matriz_pruebas.md`, `docs/matriz_riesgos.md`, `docs/prueba_transferencia.md` y `docs/api.md`— incorporan huella SHA-256 para asegurar que la evidencia siga vigente.
 
 ## 3. Riesgos y límites (2 min)
 
@@ -46,6 +46,6 @@ El siguiente paso concreto antes de cualquier piloto es reindexar el `vectorstor
 
 1. Portada: ReparaLab — UNIÓN / PAP Offline (problema, alcance simulado y HITL).
 2. Arquitectura y flujo de datos: FastAPI, capas de seguridad y fundamentación, endpoints.
-3. Evidencia de calidad: 75 pruebas parciales, prueba en frío, matriz HTTP y huellas SHA-256.
+3. Evidencia de calidad: 80 pruebas parciales, prueba en frío, matriz HTTP y huellas SHA-256.
 4. Riesgos y limitaciones honestas: R-08 (9 ALTO), R-07 (8 MEDIO), R-06 (6 MEDIO) y decisiones D-01 a D-06.
 5. Demo en vivo (7 pasos) y hoja de ruta de mejora.

@@ -79,7 +79,7 @@ def main() -> int:
     ok4 = "R-08" in secciones.get("3. Riesgos y límites (2 min)", "") and "ALTO" in texto
 
     # GUION-5: Cifra exacta de pruebas parciales (75) presente
-    ok5 = "75 pruebas parciales" in texto
+    ok5 = "80 pruebas parciales" in texto
 
     # GUION-6: Tecnologías reales mencionadas y presentes en el proyecto
     tecnologias = ("FastAPI", "Uvicorn", "Docker", "Gemini")
@@ -102,7 +102,7 @@ def main() -> int:
         imprimir("GUION-2", ok2, "Todas las secciones dentro de 130 palabras/min" if ok2 else f"Fuera de límite: {excedidas}"),
         imprimir("GUION-3", ok3, f"{len(ids_requeridos)} identificadores citados verificados" if ok3 else f"Revisar: {inexistentes}"),
         imprimir("GUION-4", ok4, "Riesgo residual más alto R-08 (ALTO) presente en sección 3"),
-        imprimir("GUION-5", ok5, "Cifra de 75 pruebas parciales coherente con el repo"),
+        imprimir("GUION-5", ok5, "Cifra de 80 pruebas parciales coherente con el repo"),
         imprimir("GUION-6", ok6, "Tecnologías reales verificadas (FastAPI, Uvicorn, Docker, Gemini)"),
         imprimir("GUION-7", ok7, f"{len(diapos)} diapositivas definidas"),
         imprimir("GUION-8", ok8, f"Demo alineada con ensayo_demo.py ({len(ids_demo)} pasos)"),
